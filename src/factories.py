@@ -11,7 +11,10 @@ def get_dataset(dataset_name, harmonize_affinities_mode=None, *args, **kwargs):
         return KIBADataset(*args, harmonize_affinities_mode=harmonize_affinities_mode, **kwargs)
     if normalized == "davis":
         return DAVISDataset(*args, harmonize_affinities_mode=harmonize_affinities_mode, **kwargs)
-    raise ValueError(f"Unsupported dataset {dataset_name!r}; use KIBA or DAVIS.")
+    if normalized in ("bindingdb", "dti_bindingdb_kd", "bindingdb_filtered"):
+        from src.datasets.bindingdb_dataset import BindingDBDataset
+        return BindingDBDataset(*args, harmonize_affinities_mode=harmonize_affinities_mode, **kwargs)
+    raise ValueError(f"Unsupported dataset {dataset_name!r}; use KIBA, DAVIS, or DTI_BindingDB_Kd.")
 
 # --------------------------------------------------------------------------- #
 # Dataset dispatch based on configs.dataset_configs.dataset_name
@@ -77,7 +80,11 @@ def build_dataset_from_config(configs):
                 continue
         return DAVISDataset(csv_path=csv_path) if csv_path else DAVISDataset()
 
+    if name in ("bindingdb", "dti_bindingdb_kd", "bindingdb_filtered"):
+        from src.datasets.bindingdb_dataset import BindingDBDataset
+        return BindingDBDataset()
+
     raise ValueError(
         f"Unsupported dataset_name={name!r}. Expected one of: "
-        f"kiba, davis."
+        f"kiba, davis, dti_bindingdb_kd."
     )

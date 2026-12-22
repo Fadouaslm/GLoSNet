@@ -262,10 +262,10 @@ class TSEDTAPrecomputedCollator(PrecomputedProteinCollator):
 def get_dataset_split(dataset_configs: DatasetConfigs, training_configs: TrainingConfigs, dataset: Any):
     if (
         dataset_configs.split_method == "scaffold"
-        and dataset_configs.dataset_name in ["DTI_BindingDB_Kd"]
+        and str(dataset_configs.dataset_name).lower() in ["dti_bindingdb_kd", "bindingdb", "bindingdb_filtered"]
     ):
         return create_scaffold_split_dti(
-            method=dataset_configs.split_method,
+            dataset.data,
             seed=training_configs.random_seed,
             frac=[0.7, 0.2, 0.1],
             drug_column="Drug",

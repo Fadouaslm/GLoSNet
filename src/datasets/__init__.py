@@ -2,5 +2,6 @@
 
 from .kiba_dataset import KIBADataset
 from .davis_dataset import DAVISDataset
+from .bindingdb_dataset import BindingDBDataset
 
-__all__ = ["KIBADataset", "DAVISDataset"]
+__all__ = ["KIBADataset", "DAVISDataset", "BindingDBDataset"]

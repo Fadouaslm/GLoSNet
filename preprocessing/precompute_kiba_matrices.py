@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
-Precompute distance matrices for unique protein sequences from process.csv
-(not the HF dataset), because the trainer uses this CSV.
+Precompute ESMFold distance matrices from a CSV or a registered dataset.
 """
 
 import argparse
@@ -40,6 +39,8 @@ def main():
     parser = argparse.ArgumentParser(description="Precompute protein distance matrices from process.csv")
     parser.add_argument("--csv-path", type=str, default="src/datasets/KIBA/process.csv",
                         help="Path to the CSV file used for training (must contain a 'Target' column)")
+    parser.add_argument("--dataset-name", type=str, default=None,
+                        help="Load sequences through the dataset factory instead of reading --csv-path (for example DTI_BindingDB_Kd)")
     parser.add_argument("--output-dir", type=str, default="matrices",
                         help="Root output directory for precomputed matrices.")
     parser.add_argument("--device", type=str, default="cuda" if torch.cuda.is_available() else "cpu",
@@ -50,9 +51,20 @@ def main():
                         help="Maximum protein sequence length to process (default: 1024)")
     args = parser.parse_args()
 
-    # 1. Load protein sequences from process.csv
-    print(f"Loading protein sequences from '{args.csv_path}'...")
-    df = pd.read_csv(args.csv_path)
+    # 1. Load protein sequences from a registered dataset or CSV.
+    if args.dataset_name:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from src.factories import get_dataset
+        print(f"Loading protein sequences from dataset '{args.dataset_name}'...")
+        df = get_dataset(args.dataset_name).data
+        dataset_name = "bindingdb" if args.dataset_name.lower() in {
+            "bindingdb", "bindingdb_filtered", "dti_bindingdb_kd"
+        } else args.dataset_name.lower()
+    else:
+        print(f"Loading protein sequences from '{args.csv_path}'...")
+        df = pd.read_csv(args.csv_path)
+        dataset_name = "amirhallaji_kiba"
     if "Target" not in df.columns:
         raise ValueError(f"CSV must contain a 'Target' column. Found: {df.columns.tolist()}")
 
@@ -70,8 +82,7 @@ def main():
     # Optional: sort by length for stable ordering
     filtered_proteins = sorted(filtered_proteins, key=len)
 
-    # 2. Create output directory (still named after the original HF dataset, because the trainer looks there)
-    dataset_name = "amirhallaji_kiba"  # keep this fixed
+    # 2. Create output directory.
     out_dir = Path(args.output_dir) / dataset_name
     out_dir.mkdir(parents=True, exist_ok=True)
 
